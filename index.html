@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realidad Mágica - TikTok</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+  }
+  canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+canvas.width = W;
+canvas.height = H;
+
+window.addEventListener("resize", () => {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+  createBackgroundStars();
+  if(imgLoaded) initParticles();
+});
+
+// Imagen optimizada 607x1080
+const img = new Image();
+img.src = "https://zacaula7-commits.github.io/Lana/lana.png"; // o "lana.png" si está en la misma carpeta
+let imgLoaded = false;
+
+let particles = [];
+let backgroundStars = [];
+
+function createBackgroundStars() {
+  backgroundStars = [];
+  for(let i=0;i<200;i++){
+    backgroundStars.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*2,
+      speed: 0.2 + Math.random()*0.5,
+      alpha: 0.2 + Math.random()*0.5
+    });
+  }
+}
+
+function drawBackgroundStars(){
+  for(const s of backgroundStars){
+    s.y += s.speed;
+    if(s.y>H){ s.y=0; s.x=Math.random()*W; }
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${s.alpha})`;
+    ctx.fill();
+  }
+}
+
+function initParticles(){
+  const off = document.createElement("canvas");
+  const offCtx = off.getContext("2d");
+
+  // Escala optimizada para celular
+  const scale = Math.max(Math.min(W/img.width,H/img.height)*0.85,1);
+  const imgW = img.width*scale;
+  const imgH = img.height*scale;
+
+  off.width = imgW;
+  off.height = imgH;
+  offCtx.drawImage(img,0,0,imgW,imgH);
+
+  const data = offCtx.getImageData(0,0,imgW,imgH).data;
+  particles = [];
+
+  for(let y=0;y<imgH;y+=1){
+    for(let x=0;x<imgW;x+=1){
+      const i = (x+y*imgW)*4;
+      const r = data[i], g=data[i+1], b=data[i+2], a=data[i+3];
+      if(a>20){
+        particles.push({
+          x: Math.random()*W,
+          y: Math.random()*H,
+          tx: (W/2-imgW/2)+x,
+          ty: (H/2-imgH/2)+y,
+          vx: 0,
+          vy: 0,
+          size: 1 + Math.random()*1.5,
+          color:`rgb(${r},${g},${b})`,
+          phase: Math.random()*Math.PI*2
+        });
+      }
+    }
+  }
+  createBackgroundStars();
+  animate();
+}
+
+img.onload = ()=>{
+  imgLoaded=true;
+  initParticles();
+}
+
+function animate(){
+  ctx.fillStyle="rgba(0,0,0,0.25)";
+  ctx.fillRect(0,0,W,H);
+
+  drawBackgroundStars();
+
+  for(const p of particles){
+    const dx = p.tx - p.x + Math.sin(p.phase)*5;
+    const dy = p.ty - p.y + Math.cos(p.phase)*5;
+
+    p.vx += dx*0.02;
+    p.vy += dy*0.02;
+    p.vx *= 0.8;
+    p.vy *= 0.8;
+    p.x += p.vx;
+    p.y += p.vy;
+
+    p.phase += 0.02;
+
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fillStyle=p.color;
+    ctx.fill();
+  }
+
+  requestAnimationFrame(animate);
+}
+</script>
+</body>
+</html>
